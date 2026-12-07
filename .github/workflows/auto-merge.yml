@@ -30,15 +30,10 @@ jobs:
       data_files: ${{ steps.check-files.outputs.data_files }}
       other_files: ${{ steps.check-files.outputs.other_files }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          # 对于 pull_request_target，需要明确指定 ref
-          ref: ${{ github.event.pull_request.head.sha }}
-
+      # 本 job 只调用 GitHub API，不需要检出 PR 代码
       - name: Check changed files
         id: check-files
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
@@ -72,7 +67,7 @@ jobs:
 
       - name: Add label for code review
         if: steps.check-files.outputs.only_data == 'false'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
@@ -97,9 +92,12 @@ jobs:
     if: needs.analyze-files.outputs.only_data == 'true'
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha }}
+          # pull_request_target 下检出 PR 代码需要显式允许（checkout v5+ 默认禁止）。
+          # 本 workflow 只对 data/*.json 执行 jq，不执行 PR 中的任何代码。
+          allow-unsafe-pr-checkout: true
 
       - name: Validate JSON files
         run: |
@@ -120,7 +118,7 @@ jobs:
       # GitHub 已停止支持 Node 16 action，会在 startup 阶段直接失败。
       - name: Auto-merge PR
         id: merge
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
@@ -180,7 +178,7 @@ jobs:
 
       - name: Check merge result
         if: always()
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
