@@ -1,5 +1,11 @@
 name: Auto Merge Data PRs
 
+# ⚠️ 2026-12-02 起，GitHub 默认在所有公开仓库阻止 pull_request_target 事件。
+# 必须先在仓库 Settings → Actions → Policies 新建一条 event policy，
+# 允许本 workflow 的 pull_request_target 事件，否则工作流会在 startup 阶段直接失败
+# （Annotation: "GitHub restricts pull_request_target on public repositories by default"）。
+# 本工作流只读取 PR 里的 JSON 数据（jq 校验）并用 API 合并，不执行 PR 中的代码。
+
 on:
   # 使用 pull_request_target 以获取写入权限（适用于 fork 的 PR）
   pull_request_target:
@@ -37,7 +43,8 @@ jobs:
             const { data: files } = await github.rest.pulls.listFiles({
               owner: context.repo.owner,
               repo: context.repo.repo,
-              pull_number: context.issue.number
+              pull_number: context.issue.number,
+              per_page: 100
             });
 
             const fileNames = files.map(f => f.filename);
@@ -118,13 +125,19 @@ jobs:
             const owner = context.repo.owner
             const repo = context.repo.repo
             const pull_number = context.issue.number
+            const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
             try {
-              const { data: pr } = await github.rest.pulls.get({
-                owner,
-                repo,
-                pull_number
-              })
+              // GitHub 对新建 PR 的 mergeable 是异步计算的，刚 open 时可能返回 null。
+              // 先最多等约 30 秒，避免「PR 刚创建就合并失败」。
+              let pr = null
+              for (let attempt = 0; attempt < 7; attempt += 1) {
+                const { data } = await github.rest.pulls.get({ owner, repo, pull_number })
+                pr = data
+                if (pr.merged || pr.mergeable !== null) break
+                core.info(`mergeable 尚未计算完成，5 秒后重试（${attempt + 1}/7）`)
+                await sleep(5000)
+              }
 
               if (pr.merged) {
                 core.info('PR 已经合并，跳过')
@@ -135,6 +148,13 @@ jobs:
               if (pr.mergeable === false) {
                 core.setOutput('merged', 'false')
                 core.setOutput('message', 'PR 当前不可合并（可能有冲突或检查未通过）')
+                return
+              }
+
+              if (pr.mergeable === null) {
+                core.setOutput('merged', 'false')
+                core.setOutput('message', '等待 mergeable 计算超时，请稍后重新运行工作流')
+                core.warning('等待 mergeable 计算超时')
                 return
               }
 

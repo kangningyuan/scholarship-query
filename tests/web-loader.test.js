@@ -12,7 +12,11 @@ import { validateManifest } from '../js/manifest.js'
 import { buildManifestUrl, buildChunkUrl } from '../js/hosts.js'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const EXPECTED_RECORDS = 10554
+// 记录数随数据更新变化，直接以本地 manifest 为准，避免每次更新数据都要改测试
+const LOCAL_MANIFEST = JSON.parse(
+  fs.readFileSync(path.join(ROOT, 'data_v2', 'manifest.json'), 'utf8')
+)
+const EXPECTED_RECORDS = LOCAL_MANIFEST.totalRecords
 
 function listen(server) {
   return new Promise((resolve) => {
@@ -94,10 +98,9 @@ test('origin URL 使用相对路径，兼容子路径部署', () => {
 test('manifest 竞速：先到的 seed/main 不会抢答真实 tag', async () => {
   await clearAllCaches()
 
-  const seedManifest = JSON.parse(
-    fs.readFileSync(path.join(ROOT, 'data_v2', 'manifest.json'), 'utf8')
-  )
-  const tagManifest = Object.assign({}, seedManifest, { version: 'fixture-tag-1' })
+  // seed 必须显式使用弱版本 "main"，不能直接拿本地 manifest（它已是真实 tag）
+  const seedManifest = Object.assign({}, LOCAL_MANIFEST, { version: 'main' })
+  const tagManifest = Object.assign({}, LOCAL_MANIFEST, { version: 'fixture-tag-1' })
 
   const serverA = makeServer(ROOT, { manifestOverride: JSON.stringify(seedManifest) })
   const serverB = makeServer(ROOT, { manifestOverride: JSON.stringify(tagManifest) })

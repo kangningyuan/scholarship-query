@@ -29,8 +29,9 @@
 
 1. 从 `data/` 生成 `data_v2/`（瘦身 + 去缩进 + 重新切片）；
 2. 生成 `data_v2/manifest.json`（size / records / sha256）；
-3. 打不可变 tag，并 purge jsDelivr manifest 缓存；
-4. 从两个 CDN 拉取全部分片做 SHA-256 冒烟校验。
+3. 打不可变 tag，并尽力 purge jsDelivr manifest 缓存；
+4. 从 CDN 的不可变 tag 拉取全部分片做 SHA-256 冒烟校验；
+   `@main` manifest 的传播速度受 jsDelivr 分支缓存（最长 12 小时）影响，只告警、不影响发布结论。
 
 Web 端优先读取同源 `data_v2/`，外部 CDN 仅做兜底；小程序端按 manifest 从多域名池加载。
 契约见 `docs/data-contract.md`。
