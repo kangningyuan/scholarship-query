@@ -20,6 +20,13 @@ export function enabledHosts() {
   return HOSTS.filter((host) => host.enabled)
 }
 
+/**
+ * 参与 manifest 竞速的域名；其余域名只作为分片兜底。
+ */
+export function bootstrapHosts() {
+  return enabledHosts().filter((host) => host.bootstrap !== false)
+}
+
 // origin 用相对路径，兼容 GitHub Pages 的 /repo/ 子路径部署
 function originPrefix(host) {
   return host.base ? host.base + '/' : './'

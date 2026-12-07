@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 
 import { loadAll, clearAllCaches } from '../js/dataLoader.js'
 import { verifyChunk } from '../js/integrity.js'
-import { validateManifest } from '../js/manifest.js'
+import { validateManifest, raceManifest } from '../js/manifest.js'
 import { buildManifestUrl, buildChunkUrl } from '../js/hosts.js'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -95,6 +95,51 @@ test('origin URL 使用相对路径，兼容子路径部署', () => {
   )
 })
 
+test('扩展域名 URL：jsdelivr / raw 前缀代理 / githack 使用同一 tag', () => {
+  const jsdelivr = {
+    id: 'jsd',
+    type: 'jsdelivr',
+    base: 'https://fastly.jsdelivr.net/gh/o/r',
+    enabled: true
+  }
+  const proxy = {
+    id: 'proxy',
+    type: 'rawproxy',
+    base: 'https://gh-proxy.com/https://raw.githubusercontent.com/o/r',
+    enabled: true
+  }
+  const githack = {
+    id: 'githack',
+    type: 'raw',
+    base: 'https://rawcdn.githack.com/o/r',
+    enabled: true
+  }
+  const ref = 'data-v2-20261207T143705Z-1'
+
+  assert.match(
+    buildManifestUrl(jsdelivr),
+    /^https:\/\/fastly\.jsdelivr\.net\/gh\/o\/r@main\/data_v2\/manifest\.json\?t=\d+$/
+  )
+  assert.equal(
+    buildChunkUrl(jsdelivr, ref, 'chunk_000.json'),
+    `https://fastly.jsdelivr.net/gh/o/r@${ref}/data_v2/chunk_000.json`
+  )
+
+  assert.match(
+    buildManifestUrl(proxy),
+    /^https:\/\/gh-proxy\.com\/https:\/\/raw\.githubusercontent\.com\/o\/r\/main\/data_v2\/manifest\.json\?t=\d+$/
+  )
+  assert.equal(
+    buildChunkUrl(proxy, ref, 'chunk_000.json'),
+    `https://gh-proxy.com/https://raw.githubusercontent.com/o/r/${ref}/data_v2/chunk_000.json`
+  )
+
+  assert.equal(
+    buildChunkUrl(githack, ref, 'chunk_000.json'),
+    `https://rawcdn.githack.com/o/r/${ref}/data_v2/chunk_000.json`
+  )
+})
+
 test('manifest 竞速：先到的 seed/main 不会抢答真实 tag', async () => {
   await clearAllCaches()
 
@@ -131,6 +176,32 @@ test('manifest 校验拒绝非法结构', () => {
       false
     )
   )
+})
+
+test('多个真实 tag：选择 generatedAt 最新的版本，避免旧边缘抢答', async () => {
+  const oldManifest = Object.assign({}, LOCAL_MANIFEST, {
+    version: 'fixture-old-tag',
+    generatedAt: '2026-12-07T10:00:00.000Z'
+  })
+  const newManifest = Object.assign({}, LOCAL_MANIFEST, {
+    version: 'fixture-new-tag',
+    generatedAt: '2026-12-07T14:00:00.000Z'
+  })
+
+  const serverOld = makeServer(ROOT, { manifestOverride: JSON.stringify(oldManifest) })
+  const serverNew = makeServer(ROOT, { manifestOverride: JSON.stringify(newManifest) })
+  const [oldPort, newPort] = await Promise.all([listen(serverOld), listen(serverNew)])
+
+  try {
+    const result = await raceManifest({
+      hosts: [host(oldPort, 'old', 0), host(newPort, 'new', 1)],
+      waveDelay: 20,
+      tagSettleMs: 300
+    })
+    assert.equal(result.manifest.version, 'fixture-new-tag')
+  } finally {
+    await Promise.all([close(serverOld), close(serverNew)])
+  }
 })
 
 test('多域名分片合并：分片可以来自不同 CDN，合并结果完整', async () => {
