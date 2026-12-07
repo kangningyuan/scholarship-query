@@ -72,6 +72,16 @@ jobs:
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Refuse to publish from non-main ref
+        # 发布步骤会执行 git push --atomic origin HEAD:main。
+        # 如果从测试分支手动 dispatch，且该分支领先于 main，可能把测试提交快进推入 main。
+        # 因此只允许 refs/heads/main 真正发布；其它 ref 只能构建/预览，不能推送。
+        if: steps.decide.outputs.publish == 'true' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Build data v2 只能在 main 上发布，当前 ref 为 ${{ github.ref }}"
+          echo "请改为在 main 上运行，或把数据改动通过 PR 合并到 main 后再发布。"
+          exit 1
+
       - name: Configure git
         if: steps.decide.outputs.publish == 'true'
         run: |
@@ -123,7 +133,7 @@ jobs:
         # jsDelivr 对 @main 的 purge 并不可靠（分支缓存最长 12 小时），
         # 所以不能把传播慢当成发布失败。
         # workflow_dispatch 时即使数据无变化也执行，作为「手动全量刷新」入口。
-        if: steps.decide.outputs.publish == 'true' || github.event_name == 'workflow_dispatch'
+        if: github.ref == 'refs/heads/main' && (steps.decide.outputs.publish == 'true' || github.event_name == 'workflow_dispatch')
         env:
           PROPAGATION_TIMEOUT_MINUTES: ${{ inputs.propagation_timeout_minutes || '3' }}
         run: node scripts/refresh-cdn.js --timeout-minutes "$PROPAGATION_TIMEOUT_MINUTES"
