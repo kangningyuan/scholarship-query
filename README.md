@@ -22,10 +22,18 @@
 ![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-222222?logo=githubpages)
 
 ## 数据更新 🔄
-推送github后，使用浏览器访问以刷新CDN缓存：
-```bash
-https://purge.jsdelivr.net/gh/shuping1939/scholarship-query@main/data/chunk_000.json
-```
+
+数据维护流程不变：只修改 `data/chunk_*.json`。
+
+推送后 GitHub Action 会自动：
+
+1. 从 `data/` 生成 `data_v2/`（瘦身 + 去缩进 + 重新切片）；
+2. 生成 `data_v2/manifest.json`（size / records / sha256）；
+3. 打不可变 tag，并 purge jsDelivr manifest 缓存；
+4. 从两个 CDN 拉取全部分片做 SHA-256 冒烟校验。
+
+Web 端优先读取同源 `data_v2/`，外部 CDN 仅做兜底；小程序端按 manifest 从多域名池加载。
+契约见 `docs/data-contract.md`。
 
 
 

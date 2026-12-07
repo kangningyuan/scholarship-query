@@ -30,6 +30,12 @@
             <div id="loading">数据加载中...</div>
         </div>
 
+        <!-- 加载失败：给出可操作的重试入口 -->
+        <div id="errorBox" class="error-box" hidden>
+            <p id="errorText">⚠️ 数据加载失败</p>
+            <button id="retryBtn" type="button">重新加载</button>
+        </div>
+
         <!-- 结果展示 -->
         <div id="results"></div>
 
@@ -37,11 +43,11 @@
         <div id="stats"></div>
     </div>
 
-    <script src="js/search.js"></script>
+    <script type="module" src="js/search.js"></script>
 
     <footer>
         <div class="footer-content">
-            <p class="update-status">数据更新截止:2025年12月</p>
+            <p class="update-status">数据更新截止:2026年12月</p>
             <p class="SHUPING-info">信息补充或其他建议，欢迎联系叔蘋同学会</p>
             <p class="email">📧: shuping1939@163.com</p>
             <p class="author-info">Powered by 袁康宁(9141) & 金清扬(10140)</p>

@@ -71,6 +71,48 @@ footer {
     padding: 15px;
     background: #f8d7da;
     border-radius: 8px;
+    margin: 15px 0;
+    text-align: center;
+}
+
+.error-box p {
+    margin: 0 0 12px;
+    word-break: break-all;
+}
+
+.error-box button {
+    border: 0;
+    border-radius: 999px;
+    padding: 10px 24px;
+    background: #4CAF50;
+    color: #fff;
+    font-size: 1rem;
+    cursor: pointer;
+}
+
+.error-box button:hover {
+    opacity: 0.9;
+}
+
+.empty-tip {
+    color: #666;
+    text-align: center;
+    padding: 20px 0;
+}
+
+.degraded-tip {
+    color: #b26a00;
+    background: #fff4e5;
+    border-radius: 8px;
+    padding: 8px 12px;
+    margin-bottom: 10px;
+    font-size: 0.9rem;
+}
+
+#stats {
+    text-align: center;
+    color: #666;
+    margin: 10px 0;
 }
 
 @media (max-width: 480px) {

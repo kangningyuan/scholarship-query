@@ -1,0 +1,106 @@
+name: Build data v2
+
+# 数据维护流程保持不变：data/ 仍是唯一数据源。
+# 本工作流在 data/ 变化后自动派生 data_v2/ + manifest，并打不可变 tag。
+#
+# 发布是"两段提交"：
+#   1) 提交 data_v2/chunk_*.json 并打 tag（tag 指向这份内容）
+#   2) 提交 manifest，version 指向第 1 步的 tag
+# 如果第 2 步失败，线上仍是旧 manifest，客户端继续使用旧 tag，不会读到半套数据。
+
+on:
+  push:
+    branches: [main]
+    # 注意：data_v2/** 不匹配 data/**，所以机器人提交不会触发本工作流。
+    # scripts/** 与 workflow 自身也触发，保证首次推送时能生成正式 manifest。
+    paths:
+      - 'data/**'
+      - 'scripts/**'
+      - '.github/workflows/build-data-v2.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-data-v2
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Build data_v2 chunks
+        run: node scripts/build-v2.js
+
+      - name: Decide whether to publish
+        id: decide
+        run: |
+          if [ ! -f data_v2/manifest.json ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          elif grep -q '"version": "main"' data_v2/manifest.json; then
+            # seed manifest：首次发布必须替换成真实 tag
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          elif git diff --quiet -- data_v2; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Configure git
+        if: steps.decide.outputs.publish == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Commit chunks and tag
+        if: steps.decide.outputs.publish == 'true'
+        run: |
+          git add data_v2
+          # 只有分片内容变化时才需要新版本；manifest 会在下一步单独提交
+          if git diff --cached --quiet -- 'data_v2/chunk_*.json'; then
+            echo "分片无变化，沿用已有 tag 逻辑"
+          else
+            git commit -m "chore(data): rebuild data_v2 chunks [skip ci]"
+            git push origin HEAD:main
+          fi
+          TAG="data-v2-$(date -u +%Y%m%dT%H%M%SZ)-${GITHUB_RUN_ID}"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          if git rev-parse "$TAG" >/dev/null 2>&1; then
+            echo "tag $TAG 已存在，跳过创建"
+          else
+            git tag "$TAG"
+            git push origin "$TAG"
+          fi
+
+      - name: Build manifest and commit
+        if: steps.decide.outputs.publish == 'true'
+        run: |
+          node scripts/build-manifest.js --version "$TAG" --source "${{ github.sha }}"
+          git add data_v2/manifest.json
+          git commit -m "chore(data): update manifest for $TAG [skip ci]"
+          git push origin HEAD:main
+
+      - name: Purge jsDelivr manifest cache
+        if: steps.decide.outputs.publish == 'true'
+        run: |
+          # 尽力而为：即使 purge 失败，客户端也只是晚一点看到新数据
+          curl -fsSL "https://purge.jsdelivr.net/gh/shuping1939/scholarship-query@main/data_v2/manifest.json" || true
+
+      - name: Wait for propagation
+        if: steps.decide.outputs.publish == 'true'
+        run: sleep 10
+
+      - name: Smoke test
+        if: steps.decide.outputs.publish == 'true'
+        run: node scripts/smoke-test.js --version "$TAG"

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>Web 搜索 E2E</title>
+</head>
+<body>
+  <pre id="out">running</pre>
+  <iframe id="frame" src="../" style="width: 900px; height: 600px;"></iframe>
+  <script>
+    (function () {
+      var frame = document.getElementById('frame')
+      var out = document.getElementById('out')
+      var started = false
+
+      frame.addEventListener('load', function () {
+        if (started) return
+        started = true
+
+        var doc = frame.contentDocument
+        var wait = setInterval(function () {
+          var loading = doc.getElementById('loading')
+          var input = doc.getElementById('searchInput')
+          if (!loading || !input) return
+          if (loading.style.display !== 'none') return
+
+          clearInterval(wait)
+          input.value = '李杭'
+          input.dispatchEvent(new Event('input', { bubbles: true }))
+
+          setTimeout(function () {
+            var stats = doc.getElementById('stats')
+            var cards = doc.querySelectorAll('.result-card')
+            out.textContent = JSON.stringify({
+              cards: cards.length,
+              stats: stats ? stats.textContent.trim() : '',
+              firstCard: cards.length ? cards[0].textContent.replace(/\s+/g, ' ').trim() : ''
+            })
+          }, 800)
+        }, 100)
+
+        setTimeout(function () {
+          clearInterval(wait)
+          if (out.textContent === 'running') out.textContent = JSON.stringify({ error: 'timeout' })
+        }, 12000)
+      })
+    })()
+  </script>
+</body>
+</html>
