@@ -1012,7 +1012,7 @@
     "is_valid": true
   },
   {
-    "name": "申东",
+    "name": "申冬",
     "full_id": "1649/25",
     "base_id": "1649",
     "period": "25",
@@ -10868,14 +10868,14 @@
     "is_valid": true
   },
   {
-    "name": "张戌",
+    "name": "张戎",
     "full_id": "2563/30",
     "base_id": "2563",
     "period": "30",
     "year": "1990",
     "school": "",
-    "pinyin": "zhangxu",
-    "pinyin_initials": "zx",
+    "pinyin": "zhangrong",
+    "pinyin_initials": "zr",
     "is_valid": true
   },
   {
