@@ -43,6 +43,10 @@ concurrency:
 
 jobs:
   build:
+    # 只在开发主仓运行。kangningyuan/scholarship-query 是只读镜像：
+    # 镜像推送也会带 data/** 变更，若在这里再构建一次会生成另一套 bot commit
+    # 与 data-v2 tag，导致两个仓库分叉。
+    if: github.repository == 'shuping1939/scholarship-query'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

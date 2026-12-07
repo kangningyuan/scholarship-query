@@ -24,6 +24,9 @@ permissions:
 
 jobs:
   analyze-files:
+    # 只在开发主仓运行：kangningyuan 仓库是只读镜像，不应再合并 PR 或触发构建。
+    # 数据/代码贡献请统一提到 shuping1939/scholarship-query。
+    if: github.repository == 'shuping1939/scholarship-query'
     runs-on: ubuntu-latest
     outputs:
       only_data: ${{ steps.check-files.outputs.only_data }}
@@ -89,7 +92,7 @@ jobs:
   auto-merge:
     needs: analyze-files
     runs-on: ubuntu-latest
-    if: needs.analyze-files.outputs.only_data == 'true'
+    if: github.repository == 'shuping1939/scholarship-query' && needs.analyze-files.outputs.only_data == 'true'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7

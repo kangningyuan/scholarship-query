@@ -1,0 +1,76 @@
+name: Mirror to kangningyuan
+
+# 以 shuping1939/scholarship-query 为唯一的开发/构建源，自动把 main 与 tag
+# 快进镜像到 kangningyuan/scholarship-query。
+#
+# 不使用 PR，因此不会产生 merge commit；两边始终指向同一个 commit。
+#
+# 触发方式：
+#   1) push main —— 覆盖普通代码提交；
+#   2) Build data v2 完成 —— bot 用 GITHUB_TOKEN 推的 data_v2 提交/tag 不会触发
+#      其他 workflow（GitHub 防递归规则），必须等构建 workflow 结束后再镜像一次；
+#   3) workflow_dispatch —— 手动补跑（例如首次配置、推送失败后重试）。
+#
+# 前置条件：
+#   - 在 shuping1939/scholarship-query → Settings → Secrets and variables → Actions
+#     新建 secret：UPSTREAM_PUSH_TOKEN。建议用 kangningyuan 账号创建 fine-grained PAT：
+#       Repository access: Only select repositories → kangningyuan/scholarship-query
+#       Permissions: Contents = Read and write, Workflows = Read and write
+#     （镜像可能包含 .github/workflows/** 的改动，缺少 Workflows 权限会被拒绝推送；
+#      若用 classic PAT，则需要 repo + workflow 两个 scope。）
+#   - kangningyuan 仓库里的 Build data v2 / Auto Merge Data PRs 已加 repository guard，
+#     只在 shuping1939 运行。否则镜像推送会触发对方再次构建，生成另一套 bot commit
+#     与 tag，造成新的分叉。
+#   - 本 workflow 会随代码镜像到 kangningyuan，guard 保证它在对方仓库不会执行。
+#
+# 安全策略：
+#   - 不做 force push。若对方 main 已分叉（有人直接往 kangningyuan 推送/合并），
+#     workflow 会失败并停在日志里，而不是覆盖别人的提交。
+
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: ["Build data v2"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 串行执行：避免 push 触发的镜像与 Build data v2 完成后的镜像并发推送。
+concurrency:
+  group: mirror-to-kangningyuan
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    # 只允许在开发主仓执行；镜像到 kangningyuan 后本 workflow 也会存在，
+    # 但会在对方仓库里被跳过。
+    if: github.repository == 'shuping1939/scholarship-query'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          # 不要让 checkout 的 GITHUB_TOKEN credential 覆盖下面 push 用的 PAT
+          persist-credentials: false
+
+      - name: Fetch tags
+        # actions/checkout 只拉取指定 ref，tag 需要显式获取（data-v2-* 是轻量 tag）
+        run: git fetch --tags --force origin
+
+      - name: Fast-forward mirror to kangningyuan
+        env:
+          UPSTREAM_PUSH_TOKEN: ${{ secrets.UPSTREAM_PUSH_TOKEN }}
+        run: |
+          if [ -z "$UPSTREAM_PUSH_TOKEN" ]; then
+            echo "::error::缺少 secret UPSTREAM_PUSH_TOKEN，请在仓库 Settings → Secrets and variables → Actions 中配置"
+            exit 1
+          fi
+
+          git push "https://x-access-token:${UPSTREAM_PUSH_TOKEN}@github.com/kangningyuan/scholarship-query.git" \
+            HEAD:refs/heads/main \
+            'refs/tags/*:refs/tags/*'
