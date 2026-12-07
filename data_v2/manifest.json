@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "version": "main",
-  "sourceCommit": "seed",
-  "generatedAt": "2026-12-07T00:00:00.000Z",
+  "version": "data-v2-20261207T105446Z-47804770143",
+  "sourceCommit": "560fa483be6fcd48b6ddb13bb965d7d580a4e52a",
+  "generatedAt": "2026-12-07T10:54:48.471Z",
   "totalRecords": 10554,
   "chunks": [
     {
