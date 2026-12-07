@@ -1,5 +1,11 @@
 name: Auto Merge Data PRs
 
+# ⚠️ 2026-12-02 起，GitHub 默认在所有公开仓库阻止 pull_request_target 事件。
+# 必须先在仓库 Settings → Actions → Policies 新建一条 event policy，
+# 允许本 workflow 的 pull_request_target 事件，否则工作流会在 startup 阶段直接失败
+# （Annotation: "GitHub restricts pull_request_target on public repositories by default"）。
+# 本工作流只读取 PR 里的 JSON 数据（jq 校验）并用 API 合并，不执行 PR 中的代码。
+
 on:
   # 使用 pull_request_target 以获取写入权限（适用于 fork 的 PR）
   pull_request_target:
@@ -37,7 +43,8 @@ jobs:
             const { data: files } = await github.rest.pulls.listFiles({
               owner: context.repo.owner,
               repo: context.repo.repo,
-              pull_number: context.issue.number
+              pull_number: context.issue.number,
+              per_page: 100
             });
 
             const fileNames = files.map(f => f.filename);
@@ -107,16 +114,67 @@ jobs:
           done
           echo "All JSON files are valid!"
 
+      # 不再使用 pascalgn/automerge-action：它基于 node16，
+      # GitHub 已停止支持 Node 16 action，会在 startup 阶段直接失败。
       - name: Auto-merge PR
-        uses: pascalgn/automerge-action@v0.15.6
-        env:
-          GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
-          MERGE_LABELS: ""
-          MERGE_METHOD: "squash"
-          MERGE_COMMIT_MESSAGE: "Auto-merge: Update scholarship data (#{pullRequest.number})"
-          MERGE_FORKS: "true"
-          MERGE_RETRIES: "3"
-          MERGE_RETRY_SLEEP: "10000"
+        id: merge
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const owner = context.repo.owner
+            const repo = context.repo.repo
+            const pull_number = context.issue.number
+            const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+            try {
+              // GitHub 对新建 PR 的 mergeable 是异步计算的，刚 open 时可能返回 null。
+              // 先最多等约 30 秒，避免「PR 刚创建就合并失败」。
+              let pr = null
+              for (let attempt = 0; attempt < 7; attempt += 1) {
+                const { data } = await github.rest.pulls.get({ owner, repo, pull_number })
+                pr = data
+                if (pr.merged || pr.mergeable !== null) break
+                core.info(`mergeable 尚未计算完成，5 秒后重试（${attempt + 1}/7）`)
+                await sleep(5000)
+              }
+
+              if (pr.merged) {
+                core.info('PR 已经合并，跳过')
+                core.setOutput('merged', 'true')
+                return
+              }
+
+              if (pr.mergeable === false) {
+                core.setOutput('merged', 'false')
+                core.setOutput('message', 'PR 当前不可合并（可能有冲突或检查未通过）')
+                return
+              }
+
+              if (pr.mergeable === null) {
+                core.setOutput('merged', 'false')
+                core.setOutput('message', '等待 mergeable 计算超时，请稍后重新运行工作流')
+                core.warning('等待 mergeable 计算超时')
+                return
+              }
+
+              const { data: result } = await github.rest.pulls.merge({
+                owner,
+                repo,
+                pull_number,
+                merge_method: 'squash',
+                commit_title: `Auto-merge: Update scholarship data (#${pull_number})`,
+                commit_message: ''
+              })
+
+              core.setOutput('merged', String(result.merged))
+              core.setOutput('message', result.message || '')
+              core.info(`merged=${result.merged} ${result.message || ''}`)
+            } catch (error) {
+              core.setOutput('merged', 'false')
+              core.setOutput('message', error.message)
+              core.warning(`自动合并失败: ${error.message}`)
+            }
 
       - name: Check merge result
         if: always()

@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "version": "data-v2-20261207T114818Z-47813678889",
+  "sourceCommit": "0d251ab0c3561dcfea2e657795a6c8dec7e58430",
+  "generatedAt": "2026-12-07T11:48:18.943Z",
+  "totalRecords": 10840,
+  "chunks": [
+    {
+      "name": "chunk_000.json",
+      "size": 138259,
+      "records": 1355,
+      "sha256": "14KkQnc5E+i19rsCZBLSfL5HJZ0Qn39IHrhlo02eDzs="
+    },
+    {
+      "name": "chunk_001.json",
+      "size": 142351,
+      "records": 1355,
+      "sha256": "tHd1/oMoTBEF8fiAhkZRgl+EeSwLzduPmbdwuqFQOFs="
+    },
+    {
+      "name": "chunk_002.json",
+      "size": 147519,
+      "records": 1355,
+      "sha256": "aJYBiosn0Q32M/ojV/AIXB0QlwD/C9/cnr6lTACYhIo="
+    },
+    {
+      "name": "chunk_003.json",
+      "size": 150846,
+      "records": 1355,
+      "sha256": "drLBZOU+Ff6JSHbYwtiQSPgJParzrZcZKnt6V+XE77Q="
+    },
+    {
+      "name": "chunk_004.json",
+      "size": 151537,
+      "records": 1355,
+      "sha256": "ItkwSBmuMn31jfLjKgRhdRpGVXM3G7wjOsCPWP2i7Zc="
+    },
+    {
+      "name": "chunk_005.json",
+      "size": 152129,
+      "records": 1355,
+      "sha256": "k1zpSxEMvtfOWur0qwPkv8JKk7h5ZPsvJNQlWUc78ck="
+    },
+    {
+      "name": "chunk_006.json",
+      "size": 152798,
+      "records": 1355,
+      "sha256": "/bP0HZR+v0nX3eN9GcOpYW/BtFrTpzP+1/9IeqhXdEI="
+    },
+    {
+      "name": "chunk_007.json",
+      "size": 157281,
+      "records": 1355,
+      "sha256": "uIdnQT98WhgA8iackgr4BGy7lTx8zRm59xxf78BujWk="
+    }
+  ]
+}
