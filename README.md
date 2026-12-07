@@ -29,9 +29,13 @@
 
 1. 从 `data/` 生成 `data_v2/`（瘦身 + 去缩进 + 重新切片）；
 2. 生成 `data_v2/manifest.json`（size / records / sha256）；
-3. 打不可变 tag，并尽力 purge jsDelivr manifest 缓存；
-4. 从 CDN 的不可变 tag 拉取全部分片做 SHA-256 冒烟校验；
-   `@main` manifest 的传播速度受 jsDelivr 分支缓存（最长 12 小时）影响，只告警、不影响发布结论。
+3. 打不可变 tag，并用该 tag 从 CDN 拉取全部分片做 SHA-256 冒烟校验；
+4. 尝试 purge jsDelivr 缓存，并轮询各 CDN 的 `@main` manifest：
+   在窗口内（默认 3 分钟）全部刷新即成功；超时只输出 warning、不报红
+   （发布本身已成功；jsDelivr 分支缓存最长 12 小时）。
+
+需要手动全量刷新 CDN 时：Actions → **Build data v2** → **Run workflow**，
+可调整等待分钟数；即使 `data/` 无变化，也会执行刷新与传播验证。
 
 Web 端优先读取同源 `data_v2/`，外部 CDN 仅做兜底；小程序端按 manifest 从多域名池加载。
 契约见 `docs/data-contract.md`。
