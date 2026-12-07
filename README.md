@@ -34,8 +34,9 @@
    在窗口内（默认 3 分钟）全部刷新即成功；超时只输出 warning、不报红
    （发布本身已成功；jsDelivr 分支缓存最长 12 小时）。
 
-需要手动全量刷新 CDN 时：Actions → **Build data v2** → **Run workflow**，
+需要手动全量刷新 CDN 时：Actions → **Build data v2** → **Run workflow**（选择 `main` 分支），
 可调整等待分钟数；即使 `data/` 无变化，也会执行刷新与传播验证。
+非 `main` 分支只能构建/预览，发布步骤会主动拒绝，避免把测试分支的提交推入 `main`。
 
 Web 端优先读取同源 `data_v2/`，外部 CDN 仅做兜底；小程序端按 manifest 从多域名池加载。
 契约见 `docs/data-contract.md`。
