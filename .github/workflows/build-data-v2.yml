@@ -6,7 +6,11 @@ name: Build data v2
 # 发布是"两段提交"：
 #   1) 提交 data_v2/chunk_*.json 并打 tag（tag 指向这份内容）
 #   2) 提交 manifest，version 指向第 1 步的 tag
-# 如果第 2 步失败，线上仍是旧 manifest，客户端继续使用旧 tag，不会读到半套数据。
+# 两个提交在本地完成后，用一次 git push --atomic 推送，避免 Netlify/Pages
+# 部署到「新分片 + 旧 manifest」的中间态。
+#
+# 注意：不要给 bot commit 加 [skip ci]。Netlify 会遵守该标记并跳过部署，
+# 导致 Web 端一直停留在旧数据。
 
 on:
   push:
@@ -62,17 +66,20 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # 确保能识别上次运行可能已创建的 tag
+          git fetch --tags --force origin
 
       - name: Commit chunks and tag
         if: steps.decide.outputs.publish == 'true'
         run: |
           git add data_v2
           # 只有分片内容变化时才需要新版本；manifest 会在下一步单独提交
+          # 注意：不要在这里 push，也不要用 [skip ci]；最后统一原子推送，
+          # 否则 Netlify 可能部署到「新分片 + 旧 manifest」的中间态。
           if git diff --cached --quiet -- 'data_v2/chunk_*.json'; then
             echo "分片无变化，沿用已有 tag 逻辑"
           else
-            git commit -m "chore(data): rebuild data_v2 chunks [skip ci]"
-            git push origin HEAD:main
+            git commit -m "chore(data): rebuild data_v2 chunks"
           fi
           TAG="data-v2-$(date -u +%Y%m%dT%H%M%SZ)-${GITHUB_RUN_ID}"
           echo "TAG=$TAG" >> "$GITHUB_ENV"
@@ -80,7 +87,6 @@ jobs:
             echo "tag $TAG 已存在，跳过创建"
           else
             git tag "$TAG"
-            git push origin "$TAG"
           fi
 
       - name: Build manifest and commit
@@ -88,8 +94,9 @@ jobs:
         run: |
           node scripts/build-manifest.js --version "$TAG" --source "${{ github.sha }}"
           git add data_v2/manifest.json
-          git commit -m "chore(data): update manifest for $TAG [skip ci]"
-          git push origin HEAD:main
+          git commit -m "chore(data): update manifest for $TAG"
+          # 一次原子推送：分片提交 + manifest 提交 + tag 同时生效
+          git push --atomic origin HEAD:main "refs/tags/$TAG"
 
       - name: Purge jsDelivr manifest cache
         if: steps.decide.outputs.publish == 'true'
@@ -99,7 +106,7 @@ jobs:
 
       - name: Wait for propagation
         if: steps.decide.outputs.publish == 'true'
-        run: sleep 10
+        run: sleep 20
 
       - name: Smoke test
         if: steps.decide.outputs.publish == 'true'

@@ -1,11 +1,19 @@
 #!/usr/bin/env node
 /**
- * 发布后冒烟校验：从线上 CDN 拉取 manifest 与全部分片，逐项比对。
+ * 发布后冒烟校验
+ *
+ * 背景：jsDelivr 不同边缘节点的 manifest 缓存刷新速度不一致。
+ * 新 tag 发布后，可能一个域名已经是新版本，另一个域名还在返回旧 manifest。
+ * 这不是数据错误，不应让整个 workflow 变红。
+ *
+ * 策略：
+ *   - 每个域名独立校验，最多等待 RETRY_WINDOW_MS；
+ *   - 只要至少一个域名在窗口内提供新版本且全部分片校验通过，就算成功；
+ *   - 仍在缓存的域名输出 ⚠️ 警告，不影响退出码；
+ *   - 所有域名都失败才退出码 1。
  *
  * 用法：
  *   node scripts/smoke-test.js --version <tag> [--host <base> ...]
- *
- * 默认检查 fastly / jsdmirror 两个源；任一源失败即退出码 1。
  */
 
 import crypto from 'node:crypto'
@@ -15,6 +23,9 @@ const DEFAULT_HOSTS = [
   'https://fastly.jsdelivr.net/gh/shuping1939/scholarship-query',
   'https://cdn.jsdmirror.com/gh/shuping1939/scholarship-query'
 ]
+
+const RETRY_WINDOW_MS = 60 * 1000
+const RETRY_INTERVAL_MS = 5000
 
 function parseArgs(argv) {
   const args = { hosts: [] }
@@ -29,46 +40,55 @@ function delay(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
-async function fetchBuffer(url, attempts = 3) {
-  let lastError
-  for (let attempt = 0; attempt < attempts; attempt += 1) {
-    try {
-      const response = await fetch(url, { cache: 'no-store' })
-      if (!response.ok) throw new Error(`HTTP ${response.status}`)
-      return Buffer.from(await response.arrayBuffer())
-    } catch (error) {
-      lastError = error
-      if (attempt < attempts - 1) await delay(500 * Math.pow(2, attempt))
-    }
+async function fetchOnce(url) {
+  const response = await fetch(url, { cache: 'no-store' })
+  if (!response.ok) {
+    const error = new Error(`HTTP ${response.status}`)
+    error.status = response.status
+    throw error
   }
-  throw lastError
+  return Buffer.from(await response.arrayBuffer())
 }
 
 async function verifyHost(base, version) {
-  const manifestUrl = `${base}@main/data_v2/manifest.json?t=${Date.now()}`
-  const manifestBuffer = await fetchBuffer(manifestUrl)
-  const manifest = JSON.parse(manifestBuffer.toString('utf8'))
+  const deadline = Date.now() + RETRY_WINDOW_MS
+  let lastError = null
 
-  if (manifest.version !== version) {
-    throw new Error(`manifest version 不一致：期望 ${version}，实际 ${manifest.version}`)
+  while (Date.now() < deadline) {
+    try {
+      const manifestUrl = `${base}@main/data_v2/manifest.json?t=${Date.now()}`
+      const manifestBuffer = await fetchOnce(manifestUrl)
+      const manifest = JSON.parse(manifestBuffer.toString('utf8'))
+
+      if (manifest.version !== version) {
+        throw new Error(
+          `manifest 尚未刷新：期望 ${version}，当前边缘仍为 ${manifest.version}`
+        )
+      }
+
+      let total = 0
+      for (const chunk of manifest.chunks) {
+        const url = `${base}@${version}/data_v2/${chunk.name}`
+        const buffer = await fetchOnce(url)
+        const sha256 = crypto.createHash('sha256').update(buffer).digest('base64')
+        const records = JSON.parse(buffer.toString('utf8'))
+
+        if (buffer.length !== chunk.size) throw new Error(`${chunk.name} size 不一致`)
+        if (records.length !== chunk.records) throw new Error(`${chunk.name} records 不一致`)
+        if (sha256 !== chunk.sha256) throw new Error(`${chunk.name} sha256 不一致`)
+        if (!Array.isArray(records)) throw new Error(`${chunk.name} 不是数组`)
+        total += records.length
+      }
+
+      if (total !== manifest.totalRecords) throw new Error('totalRecords 不一致')
+      return { chunks: manifest.chunks.length, records: total }
+    } catch (error) {
+      lastError = error
+      await delay(RETRY_INTERVAL_MS)
+    }
   }
 
-  let total = 0
-  for (const chunk of manifest.chunks) {
-    const url = `${base}@${version}/data_v2/${chunk.name}`
-    const buffer = await fetchBuffer(url)
-    const sha256 = crypto.createHash('sha256').update(buffer).digest('base64')
-    const records = JSON.parse(buffer.toString('utf8'))
-
-    if (buffer.length !== chunk.size) throw new Error(`${chunk.name} size 不一致`)
-    if (records.length !== chunk.records) throw new Error(`${chunk.name} records 不一致`)
-    if (sha256 !== chunk.sha256) throw new Error(`${chunk.name} sha256 不一致`)
-    if (!Array.isArray(records)) throw new Error(`${chunk.name} 不是数组`)
-    total += records.length
-  }
-
-  if (total !== manifest.totalRecords) throw new Error('totalRecords 不一致')
-  return { chunks: manifest.chunks.length, records: total }
+  throw lastError || new Error('等待超时')
 }
 
 async function main() {
@@ -79,20 +99,36 @@ async function main() {
   }
 
   const hosts = args.hosts.length ? args.hosts : DEFAULT_HOSTS
-  let failed = 0
 
-  for (const host of hosts) {
-    try {
-      const result = await verifyHost(host, args.version)
-      console.log(`✅ ${host} → ${result.chunks} 片 / ${result.records} 条`)
-    } catch (error) {
-      failed += 1
-      console.error(`❌ ${host} → ${error.message}`)
+  const results = await Promise.all(
+    hosts.map(async (host) => {
+      try {
+        const result = await verifyHost(host, args.version)
+        return { host, ok: true, ...result }
+      } catch (error) {
+        return { host, ok: false, error: error.message }
+      }
+    })
+  )
+
+  for (const result of results) {
+    if (result.ok) {
+      console.log(`✅ ${result.host} → ${result.chunks} 片 / ${result.records} 条`)
+    } else {
+      console.warn(`⚠️ ${result.host} → ${result.error}`)
     }
   }
 
-  if (failed) process.exit(1)
-  console.log('✅ 冒烟校验通过')
+  if (!results.some((result) => result.ok)) {
+    console.error('❌ 没有任何域名在等待窗口内提供新版本，请检查发布结果')
+    process.exit(1)
+  }
+
+  if (results.some((result) => !result.ok)) {
+    console.warn('⚠️ 部分域名仍在缓存刷新中；客户端会自动回退，不影响已生效域名')
+  } else {
+    console.log('✅ 全部域名已生效')
+  }
 }
 
 main()

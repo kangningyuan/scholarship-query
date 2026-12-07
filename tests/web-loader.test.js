@@ -46,6 +46,9 @@ function makeServer(rootDir, options = {}) {
     }
 
     let buffer = fs.readFileSync(filePath)
+    if (options.manifestOverride && fileName === 'manifest.json') {
+      buffer = Buffer.from(options.manifestOverride, 'utf8')
+    }
     if (options.mutateChunk && fileName === options.mutateChunk) {
       // 保持 JSON 合法，但内容/体积/哈希都变了
       buffer = Buffer.from(buffer.toString('utf8').replace('"name":"', '"name":"X'), 'utf8')
@@ -86,6 +89,30 @@ test('origin URL 使用相对路径，兼容子路径部署', () => {
     buildChunkUrl(origin, 'data-v2-test', 'chunk_000.json'),
     './data_v2/chunk_000.json?v=data-v2-test'
   )
+})
+
+test('manifest 竞速：先到的 seed/main 不会抢答真实 tag', async () => {
+  await clearAllCaches()
+
+  const seedManifest = JSON.parse(
+    fs.readFileSync(path.join(ROOT, 'data_v2', 'manifest.json'), 'utf8')
+  )
+  const tagManifest = Object.assign({}, seedManifest, { version: 'fixture-tag-1' })
+
+  const serverA = makeServer(ROOT, { manifestOverride: JSON.stringify(seedManifest) })
+  const serverB = makeServer(ROOT, { manifestOverride: JSON.stringify(tagManifest) })
+  const [portA, portB] = await Promise.all([listen(serverA), listen(serverB)])
+
+  try {
+    const result = await loadAll({
+      hosts: [host(portA, 'a', 0), host(portB, 'b', 1)],
+      budget: 15000
+    })
+    assert.equal(result.version, 'fixture-tag-1')
+    assert.equal(result.records.length, EXPECTED_RECORDS)
+  } finally {
+    await Promise.all([close(serverA), close(serverB)])
+  }
 })
 
 test('manifest 校验拒绝非法结构', () => {

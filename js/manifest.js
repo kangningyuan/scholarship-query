@@ -140,8 +140,16 @@ function fetchManifestFromHost(host, timeout) {
   }
 }
 
+const SETTLE_MS = 2500
+
+function isWeakVersion(version) {
+  return !version || version === 'main' || version.indexOf('main-') === 0
+}
+
 /**
- * 波次竞速：wave 0 立即发，wave 1/2 延迟启动；第一个合法 manifest 获胜。
+ * 波次竞速：wave 0 立即发，wave 1/2 延迟启动。
+ * 真实 tag 立即采用；如果先拿到的是 seed/main manifest，则短暂等待，
+ * 避免被某个边缘的旧缓存“抢答”。
  */
 export function raceManifest(options = {}) {
   const hosts = (options.hosts || enabledHosts()).filter((host) => host.enabled !== false)
@@ -169,12 +177,15 @@ export function raceManifest(options = {}) {
     let failed = 0
     let allStarted = false
     let settled = false
+    let best = null
+    let settleTimer = null
 
     function cleanup() {
       timers.forEach((timer) => clearTimeout(timer))
+      if (settleTimer) clearTimeout(settleTimer)
     }
 
-    function succeed(value) {
+    function finish(value) {
       if (settled) return
       settled = true
       cleanup()
@@ -182,11 +193,32 @@ export function raceManifest(options = {}) {
       resolve(value)
     }
 
+    function accept(value) {
+      if (settled) return
+      if (!best) best = value
+
+      const version = value.manifest && value.manifest.version
+      if (!isWeakVersion(version)) {
+        // 真实 tag：直接采用
+        finish(value)
+        return
+      }
+
+      // 先拿到的是 seed/main：给其他域名一个短暂窗口
+      if (!settleTimer) {
+        settleTimer = setTimeout(() => finish(best), SETTLE_MS)
+      }
+    }
+
     function fail(error) {
       errors.push(error)
       failed += 1
       if (settled) return
       if (allStarted && failed >= started) {
+        if (best) {
+          finish(best)
+          return
+        }
         settled = true
         cleanup()
         tasks.forEach((task) => task.abort && task.abort())
@@ -201,7 +233,7 @@ export function raceManifest(options = {}) {
         started += 1
         const task = fetchManifestFromHost(host, timeout)
         tasks.push(task)
-        task.promise.then(succeed, fail)
+        task.promise.then(accept, fail)
       })
     }
 
