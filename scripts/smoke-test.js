@@ -8,10 +8,11 @@
  *     分支传播慢不是数据错误，不应让整个 workflow 变红。
  *
  * 策略：
- *   1) 必检（fatal）：读取本地 data_v2/manifest.json，从各 CDN 的 @<version>
- *      拉取全部分片，校验 size / records / sha256。
+ *   1) 必检（fatal）：读取本地 data_v2/manifest.json，从各 CDN 的
+ *      @<version>（jsDelivr）或 /<version>/（raw / 前缀代理）拉取全部分片，
+ *      校验 size / records / sha256。
  *      至少一个域名在窗口内全部通过才算成功；所有域名都失败才退出码 1。
- *   2) 告警（non-fatal）：检查各域名 @main/data_v2/manifest.json 是否已是新版本。
+ *   2) 告警（non-fatal）：检查各域名 @main（或 /main/）manifest 是否已是新版本。
  *      未刷新只输出 ⚠️，不影响退出码——客户端还有 origin/raw 等域名兜底。
  *
  * 用法：
@@ -26,9 +27,18 @@ import fs from 'node:fs'
 import crypto from 'node:crypto'
 import process from 'node:process'
 
+const REPO = 'shuping1939/scholarship-query'
+const RAW = `https://raw.githubusercontent.com/${REPO}`
+
+// 至少覆盖 jsDelivr 边缘、国内镜像和 raw 前缀代理三类 URL 规则。
+// 任一域名全部通过即可；单个域名失败只告警。
 const DEFAULT_HOSTS = [
-  'https://fastly.jsdelivr.net/gh/shuping1939/scholarship-query',
-  'https://cdn.jsdmirror.com/gh/shuping1939/scholarship-query'
+  { id: 'fastly', type: 'jsdelivr', base: `https://fastly.jsdelivr.net/gh/${REPO}` },
+  { id: 'jsdmirror', type: 'jsdelivr', base: `https://cdn.jsdmirror.com/gh/${REPO}` },
+  { id: 'ghproxy', type: 'raw', base: `https://gh-proxy.com/${RAW}` },
+  { id: 'v6ghproxy', type: 'raw', base: `https://v6.gh-proxy.org/${RAW}` },
+  { id: 'hkghproxy', type: 'raw', base: `https://hk.gh-proxy.org/${RAW}` },
+  { id: 'raw', type: 'raw', base: RAW }
 ]
 
 const DEFAULT_MANIFEST = 'data_v2/manifest.json'
@@ -86,10 +96,22 @@ function loadManifest(file) {
   return manifest
 }
 
+function buildChunkUrl(host, version, name) {
+  return host.type === 'jsdelivr'
+    ? `${host.base}@${version}/data_v2/${name}`
+    : `${host.base}/${version}/data_v2/${name}`
+}
+
+function buildManifestUrl(host) {
+  return host.type === 'jsdelivr'
+    ? `${host.base}@main/data_v2/manifest.json?t=${Date.now()}`
+    : `${host.base}/main/data_v2/manifest.json?t=${Date.now()}`
+}
+
 /**
  * 必检：用不可变 tag 校验分片内容。
  */
-async function verifyHostChunks(base, manifest, version, windowMs) {
+async function verifyHostChunks(host, manifest, version, windowMs) {
   const deadline = Date.now() + windowMs
   let lastError = null
 
@@ -97,7 +119,7 @@ async function verifyHostChunks(base, manifest, version, windowMs) {
     try {
       let total = 0
       for (const chunk of manifest.chunks) {
-        const url = `${base}@${version}/data_v2/${chunk.name}`
+        const url = buildChunkUrl(host, version, chunk.name)
         const buffer = await fetchOnce(url)
         const sha256 = crypto.createHash('sha256').update(buffer).digest('base64')
         const records = JSON.parse(buffer.toString('utf8'))
@@ -123,13 +145,13 @@ async function verifyHostChunks(base, manifest, version, windowMs) {
 /**
  * 告警：@main 的 manifest 是否已经指向新版本。
  */
-async function checkPropagation(base, version, windowMs) {
+async function checkPropagation(host, version, windowMs) {
   const deadline = Date.now() + windowMs
   let lastError = null
 
   while (Date.now() < deadline) {
     try {
-      const url = `${base}@main/data_v2/manifest.json?t=${Date.now()}`
+      const url = buildManifestUrl(host)
       const manifest = JSON.parse((await fetchOnce(url)).toString('utf8'))
       if (manifest.version === version) return { ok: true, version: manifest.version }
       lastError = new Error(`@main 仍为 ${manifest.version}`)
@@ -153,7 +175,13 @@ async function main() {
     )
   }
 
-  const hosts = args.hosts.length ? args.hosts : DEFAULT_HOSTS
+  const hosts = args.hosts.length
+    ? args.hosts.map((base, index) => ({
+        id: `custom-${index + 1}`,
+        type: /jsdelivr\.net|jsdmirror\.com/.test(base) ? 'jsdelivr' : 'raw',
+        base
+      }))
+    : DEFAULT_HOSTS
   const integrityWindowMs =
     (Number.isFinite(args.integrityWindow) ? args.integrityWindow : DEFAULT_INTEGRITY_WINDOW_S) * 1000
   const propagationWindowMs =
@@ -188,9 +216,9 @@ async function main() {
   console.log(`\n=== 分片完整性（@${version}，不可变）===`)
   for (const result of integrity) {
     if (result.ok) {
-      console.log(`✅ ${result.host} → ${result.chunks} 片 / ${result.records} 条`)
+      console.log(`✅ ${result.host.id} → ${result.chunks} 片 / ${result.records} 条`)
     } else {
-      console.warn(`⚠️ ${result.host} → ${result.error}`)
+      console.warn(`⚠️ ${result.host.id} → ${result.error}`)
     }
   }
 
@@ -204,10 +232,10 @@ async function main() {
     console.log('\n=== manifest 传播（@main，仅告警）===')
     for (const result of propagation) {
       if (result.ok) {
-        console.log(`✅ ${result.host} → @main 已指向 ${version}`)
+        console.log(`✅ ${result.host.id} → @main 已指向 ${version}`)
       } else {
         console.warn(
-          `⚠️ ${result.host} → ${result.error}（jsDelivr 分支缓存最长 12 小时；客户端可从 origin/raw 兜底）`
+          `⚠️ ${result.host.id} → ${result.error}（jsDelivr 分支缓存最长 12 小时；客户端可从 origin/raw 兜底）`
         )
       }
     }

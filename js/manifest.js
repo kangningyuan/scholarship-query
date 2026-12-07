@@ -7,7 +7,7 @@
  */
 
 import { MANIFEST_TTL, DISCOVERY } from './config.js'
-import { enabledHosts, buildManifestUrl, noteSuccess, noteFailure } from './hosts.js'
+import { bootstrapHosts, buildManifestUrl, noteSuccess, noteFailure } from './hosts.js'
 import { readJSON, writeJSON, remove } from './storage.js'
 
 const CURRENT_KEY = 'sch_manifest_v3'
@@ -141,6 +141,9 @@ function fetchManifestFromHost(host, timeout) {
 }
 
 const SETTLE_MS = 2500
+// 拿到第一个真实 tag 后，再等一小段时间收集其它域名，
+// 选择 generatedAt 最新的版本，避免旧边缘缓存“抢答”成旧数据。
+const TAG_SETTLE_MS = 1000
 
 function isWeakVersion(version) {
   return !version || version === 'main' || version.indexOf('main-') === 0
@@ -148,12 +151,14 @@ function isWeakVersion(version) {
 
 /**
  * 波次竞速：wave 0 立即发，wave 1/2 延迟启动。
- * 真实 tag 立即采用；如果先拿到的是 seed/main manifest，则短暂等待，
- * 避免被某个边缘的旧缓存“抢答”。
+ * 真实 tag 到达后再等 tagSettleMs，收集其它域名并选择 generatedAt 最新的版本；
+ * 如果先拿到的是 seed/main manifest，则等更长时间，避免被旧缓存“抢答”。
  */
 export function raceManifest(options = {}) {
-  const hosts = (options.hosts || enabledHosts()).filter((host) => host.enabled !== false)
+  // 默认只让 bootstrap 域名竞速；扩展域名留给分片兜底。
+  const hosts = (options.hosts || bootstrapHosts()).filter((host) => host.enabled !== false)
   const waveDelay = options.waveDelay == null ? 300 : options.waveDelay
+  const tagSettleMs = options.tagSettleMs == null ? TAG_SETTLE_MS : options.tagSettleMs
   const timeout = options.timeout || 6000
 
   return new Promise((resolve, reject) => {
@@ -179,6 +184,7 @@ export function raceManifest(options = {}) {
     let settled = false
     let best = null
     let settleTimer = null
+    let realSettleStarted = false
 
     function cleanup() {
       timers.forEach((timer) => clearTimeout(timer))
@@ -193,18 +199,42 @@ export function raceManifest(options = {}) {
       resolve(value)
     }
 
+    function freshness(value) {
+      const manifest = value && value.manifest
+      if (!manifest || isWeakVersion(manifest.version)) return -1
+      const parsed = Date.parse(manifest.generatedAt || '')
+      return Number.isNaN(parsed) ? 0 : parsed
+    }
+
+    function prefer(a, b) {
+      if (!a) return b
+      if (!b) return a
+      const fa = freshness(a)
+      const fb = freshness(b)
+      if (fa !== fb) return fa > fb ? a : b
+      return String(a.manifest.version) >= String(b.manifest.version) ? a : b
+    }
+
     function accept(value) {
       if (settled) return
-      if (!best) best = value
+      best = prefer(best, value)
 
       const version = value.manifest && value.manifest.version
       if (!isWeakVersion(version)) {
-        // 真实 tag：直接采用
-        finish(value)
+        // 真实 tag：不要立刻采用，给其它域名一个短窗口，
+        // 选 generatedAt 最新的版本，避免旧边缘缓存抢答。
+        if (!realSettleStarted) {
+          realSettleStarted = true
+          if (settleTimer) {
+            clearTimeout(settleTimer)
+            settleTimer = null
+          }
+          settleTimer = setTimeout(() => finish(best), tagSettleMs)
+        }
         return
       }
 
-      // 先拿到的是 seed/main：给其他域名一个短暂窗口
+      // 先拿到的是 seed/main：给其他域名一个较长窗口等真实 tag
       if (!settleTimer) {
         settleTimer = setTimeout(() => finish(best), SETTLE_MS)
       }
@@ -294,7 +324,7 @@ export async function discoverViaJsDelivrApi(timeout) {
  * 正常加载 manifest；失败时依次尝试 API 发现、本地缓存。
  */
 export async function loadManifest(options = {}) {
-  const hosts = options.hosts || enabledHosts()
+  const hosts = options.hosts || bootstrapHosts()
   const cached = getCachedManifest()
 
   if (!options.forceRefresh && cached && Date.now() - (cached.savedAt || 0) < MANIFEST_TTL) {

@@ -39,6 +39,16 @@ const DEFAULT_HOSTS = [
     type: 'raw',
     base: `https://gh-proxy.com/https://raw.githubusercontent.com/${REPO}`
   },
+  {
+    id: 'v6ghproxy',
+    type: 'raw',
+    base: `https://v6.gh-proxy.org/https://raw.githubusercontent.com/${REPO}`
+  },
+  {
+    id: 'hkghproxy',
+    type: 'raw',
+    base: `https://hk.gh-proxy.org/https://raw.githubusercontent.com/${REPO}`
+  },
   { id: 'raw', type: 'raw', base: `https://raw.githubusercontent.com/${REPO}` }
 ]
 

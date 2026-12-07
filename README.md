@@ -38,7 +38,8 @@
 可调整等待分钟数；即使 `data/` 无变化，也会执行刷新与传播验证。
 非 `main` 分支只能构建/预览，发布步骤会主动拒绝，避免把测试分支的提交推入 `main`。
 
-Web 端优先读取同源 `data_v2/`，外部 CDN 仅做兜底；小程序端按 manifest 从多域名池加载。
+Web 端优先读取同源 `data_v2/`，外部 CDN 仅做兜底；小程序端按 manifest 从
+18 个数据域名加载（jsDelivr 边缘、raw 前缀代理、githack / statically）。
 契约见 `docs/data-contract.md`。
 
 

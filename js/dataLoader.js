@@ -265,10 +265,11 @@ async function fetchAllChunks(manifest, hosts, onProgress, deadline) {
  * }} [options]
  */
 export async function loadAll(options = {}) {
+  // 分片可以使用完整域名池；manifest 竞速默认只用 bootstrap 域名。
   const hosts = options.hosts || enabledHosts()
   const manifestInfo = await loadManifest({
     forceRefresh: options.forceRefresh,
-    hosts,
+    hosts: options.hosts,
     waveDelay: options.waveDelay,
     timeout: options.timeout
   })
