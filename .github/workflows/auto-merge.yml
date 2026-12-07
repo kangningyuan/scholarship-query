@@ -19,6 +19,8 @@ permissions:
   contents: write
   pull-requests: write
   issues: write
+  # 合并后需要 workflow_dispatch 触发 Build data v2
+  actions: write
 
 jobs:
   analyze-files:
@@ -202,6 +204,23 @@ jobs:
                 issue_number: context.issue.number,
                 labels: ['auto-merged']
               });
+
+              // 关键：用 GITHUB_TOKEN 合并产生的 push 事件不会触发其他 workflow
+              // （GitHub 防止递归触发），所以 Build data v2 不会自动运行。
+              // workflow_dispatch 是 GITHUB_TOKEN 的例外，可以显式触发。
+              if ('${{ steps.merge.outputs.merged }}' === 'true') {
+                try {
+                  await github.rest.actions.createWorkflowDispatch({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    workflow_id: 'build-data-v2.yml',
+                    ref: 'main'
+                  });
+                  console.log('🚀 已触发 Build data v2');
+                } catch (error) {
+                  core.warning(`触发 Build data v2 失败，请手动运行：${error.message}`);
+                }
+              }
             } else {
               console.log('❌ PR was not merged');
               await github.rest.issues.createComment({

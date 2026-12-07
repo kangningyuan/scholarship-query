@@ -11,6 +11,11 @@ name: Build data v2
 #
 # 注意：不要给 bot commit 加 [skip ci]。Netlify 会遵守该标记并跳过部署，
 # 导致 Web 端一直停留在旧数据。
+#
+# 触发关系：Auto Merge Data PRs 使用 GITHUB_TOKEN 合并 PR，而这种 push
+# 事件不会触发其他 workflow（GitHub 的防递归规则），所以 auto-merge.yml
+# 合并成功后会通过 workflow_dispatch（GITHUB_TOKEN 的例外）显式触发本工作流。
+# 手动补跑 / 全量刷新 CDN：Actions → Build data v2 → Run workflow。
 
 on:
   push:
