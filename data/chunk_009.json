@@ -2289,9 +2289,9 @@
   },
   {
     "name": "陈品璋",
-    "full_id": "9816/89-90陈品璋",
+    "full_id": "9816/89-90",
     "base_id": "9816",
-    "period": "89-90陈品璋",
+    "period": "89-90",
     "year": "2020",
     "school": "",
     "pinyin": "chenpinzhang",
@@ -5412,135 +5412,135 @@
     "is_valid": true
   },
   {
-    "name": "董丽华",
+    "name": "胡汇欣",
     "full_id": "10100/91-92",
     "base_id": "10100",
     "period": "91-92",
     "year": "2021",
     "school": "",
-    "pinyin": "donglihua",
-    "pinyin_initials": "dlh",
+    "pinyin": "huhuixin",
+    "pinyin_initials": "hhx",
     "is_valid": true
   },
   {
-    "name": "李根",
+    "name": "章怡芳",
     "full_id": "10101/91-92",
     "base_id": "10101",
     "period": "91-92",
     "year": "2021",
     "school": "",
-    "pinyin": "ligen",
-    "pinyin_initials": "lg",
+    "pinyin": "zhangyifang",
+    "pinyin_initials": "zyf",
     "is_valid": true
   },
   {
-    "name": "李昕",
+    "name": "万秋宏",
     "full_id": "10102/91-92",
     "base_id": "10102",
     "period": "91-92",
     "year": "2021",
     "school": "",
-    "pinyin": "lixin",
-    "pinyin_initials": "lx",
+    "pinyin": "wanqiuhong",
+    "pinyin_initials": "wqh",
     "is_valid": true
   },
   {
-    "name": "刘勇",
+    "name": "梁朋君",
     "full_id": "10103/91-92",
     "base_id": "10103",
     "period": "91-92",
     "year": "2021",
     "school": "",
-    "pinyin": "liuyong",
-    "pinyin_initials": "ly",
+    "pinyin": "liangpengjun",
+    "pinyin_initials": "lpj",
     "is_valid": true
   },
   {
-    "name": "吴寒冰",
+    "name": "邓梁钰",
     "full_id": "10104/91-92",
     "base_id": "10104",
     "period": "91-92",
     "year": "2021",
     "school": "",
-    "pinyin": "wuhanbing",
-    "pinyin_initials": "whb",
+    "pinyin": "dengliangyu",
+    "pinyin_initials": "dly",
     "is_valid": true
   },
   {
-    "name": "张泽能",
+    "name": "周小栏",
     "full_id": "10105/91-92",
     "base_id": "10105",
     "period": "91-92",
     "year": "2021",
     "school": "",
-    "pinyin": "zhangzeneng",
-    "pinyin_initials": "zzn",
+    "pinyin": "zhouxiaolan",
+    "pinyin_initials": "zxl",
     "is_valid": true
   },
   {
-    "name": "李茜",
+    "name": "王柏庆",
     "full_id": "10106/91-92",
     "base_id": "10106",
     "period": "91-92",
     "year": "2021",
     "school": "",
-    "pinyin": "liqian",
-    "pinyin_initials": "lq",
+    "pinyin": "wangbaiqing",
+    "pinyin_initials": "wbq",
     "is_valid": true
   },
   {
-    "name": "陈钰茜",
+    "name": "肖梦雅",
     "full_id": "10107/91-92",
     "base_id": "10107",
     "period": "91-92",
     "year": "2021",
     "school": "",
-    "pinyin": "chenyuqian",
-    "pinyin_initials": "cyq",
+    "pinyin": "xiaomengya",
+    "pinyin_initials": "xmy",
     "is_valid": true
   },
   {
-    "name": "黄玮帏",
+    "name": "周思琪",
     "full_id": "10108/91-92",
     "base_id": "10108",
     "period": "91-92",
     "year": "2021",
     "school": "",
-    "pinyin": "huangweiwei",
-    "pinyin_initials": "hww",
+    "pinyin": "zhousiqi",
+    "pinyin_initials": "zsq",
     "is_valid": true
   },
   {
-    "name": "林妍婷",
+    "name": "宋林芹",
     "full_id": "10109/91-92",
     "base_id": "10109",
     "period": "91-92",
     "year": "2021",
     "school": "",
-    "pinyin": "linyanting",
-    "pinyin_initials": "lyt",
+    "pinyin": "songlinqin",
+    "pinyin_initials": "slq",
     "is_valid": true
   },
   {
-    "name": "王一诺",
+    "name": "罗晓玲",
     "full_id": "10111/91-92",
     "base_id": "10111",
     "period": "91-92",
     "year": "2021",
     "school": "",
-    "pinyin": "wangyinuo",
-    "pinyin_initials": "wyn",
+    "pinyin": "luoxiaoling",
+    "pinyin_initials": "lxl",
     "is_valid": true
   },
   {
-    "name": "韦雨涵",
+    "name": "曹永抒",
     "full_id": "10112/91-92",
     "base_id": "10112",
     "period": "91-92",
     "year": "2021",
     "school": "",
-    "pinyin": "weiyuhan",
-    "pinyin_initials": "wyh",
+    "pinyin": "caoyongshu",
+    "pinyin_initials": "cys",
     "is_valid": true
   },
   {
@@ -7381,7 +7381,7 @@
     "is_valid": true
   },
   {
-    "name": "万瞳舟",
+    "name": "万曈舟",
     "full_id": "10281/93-94",
     "base_id": "10281",
     "period": "93-94",
@@ -7414,14 +7414,14 @@
     "is_valid": true
   },
   {
-    "name": "王心县",
+    "name": "王心昱",
     "full_id": "10284/93-94",
     "base_id": "10284",
     "period": "93-94",
     "year": "2022",
     "school": "北京市第四中学",
-    "pinyin": "wangxinxian",
-    "pinyin_initials": "wxx",
+    "pinyin": "wangxinyu",
+    "pinyin_initials": "wxy",
     "is_valid": true
   },
   {
@@ -7491,14 +7491,14 @@
     "is_valid": true
   },
   {
-    "name": "王健祖",
+    "name": "王健祺",
     "full_id": "10291/93-94",
     "base_id": "10291",
     "period": "93-94",
     "year": "2022",
     "school": "北京市第四中学",
-    "pinyin": "wangjianzu",
-    "pinyin_initials": "wjz",
+    "pinyin": "wangjianqi",
+    "pinyin_initials": "wjq",
     "is_valid": true
   },
   {
@@ -7513,14 +7513,14 @@
     "is_valid": true
   },
   {
-    "name": "江歆明",
+    "name": "江歆玥",
     "full_id": "10293/93-94",
     "base_id": "10293",
     "period": "93-94",
     "year": "2022",
     "school": "北京市第八中学",
-    "pinyin": "jiangxinming",
-    "pinyin_initials": "jxm",
+    "pinyin": "jiangxinyue",
+    "pinyin_initials": "jxy",
     "is_valid": true
   },
   {
@@ -7546,14 +7546,14 @@
     "is_valid": true
   },
   {
-    "name": "颜天销",
+    "name": "颜天锴",
     "full_id": "10296/93-94",
     "base_id": "10296",
     "period": "93-94",
     "year": "2022",
     "school": "北京市第八中学",
-    "pinyin": "yantianxiao",
-    "pinyin_initials": "ytx",
+    "pinyin": "yantiankai",
+    "pinyin_initials": "ytk",
     "is_valid": true
   },
   {
@@ -7601,7 +7601,7 @@
     "is_valid": true
   },
   {
-    "name": "朱晓禺",
+    "name": "朱晓愚",
     "full_id": "10301/93-94",
     "base_id": "10301",
     "period": "93-94",
@@ -7689,14 +7689,14 @@
     "is_valid": true
   },
   {
-    "name": "本佩优",
+    "name": "李佩优",
     "full_id": "10309/93-94",
     "base_id": "10309",
     "period": "93-94",
     "year": "2022",
     "school": "北京市第八十中学",
-    "pinyin": "benpeiyou",
-    "pinyin_initials": "bpy",
+    "pinyin": "lipeiyou",
+    "pinyin_initials": "lpy",
     "is_valid": true
   },
   {
@@ -7777,14 +7777,14 @@
     "is_valid": true
   },
   {
-    "name": "杜簷",
+    "name": "杜蘅",
     "full_id": "10317/93-94",
     "base_id": "10317",
     "period": "93-94",
     "year": "2022",
     "school": "北京大学附属中学",
-    "pinyin": "duyan",
-    "pinyin_initials": "dy",
+    "pinyin": "duheng",
+    "pinyin_initials": "dh",
     "is_valid": true
   },
   {
@@ -7821,14 +7821,14 @@
     "is_valid": true
   },
   {
-    "name": "蔺唐泽",
+    "name": "蔺赓泽",
     "full_id": "10321/93-94",
     "base_id": "10321",
     "period": "93-94",
     "year": "2022",
     "school": "北京师范大学附属中学",
-    "pinyin": "lintangze",
-    "pinyin_initials": "ltz",
+    "pinyin": "lingengze",
+    "pinyin_initials": "lgz",
     "is_valid": true
   },
   {
@@ -8085,14 +8085,14 @@
     "is_valid": true
   },
   {
-    "name": "张讳晨",
+    "name": "张祎晨",
     "full_id": "10345/93-94",
     "base_id": "10345",
     "period": "93-94",
     "year": "2022",
     "school": "北京戏曲艺术职业学院",
-    "pinyin": "zhanghuichen",
-    "pinyin_initials": "zhc",
+    "pinyin": "zhangyichen",
+    "pinyin_initials": "zyc",
     "is_valid": true
   },
   {
@@ -8118,14 +8118,14 @@
     "is_valid": true
   },
   {
-    "name": "樊书满",
+    "name": "樊书菠",
     "full_id": "10348/93-94",
     "base_id": "10348",
     "period": "93-94",
     "year": "2022",
     "school": "北京大学医学部",
-    "pinyin": "fanshuman",
-    "pinyin_initials": "fsm",
+    "pinyin": "fanshubo",
+    "pinyin_initials": "fsb",
     "is_valid": true
   },
   {
@@ -8195,14 +8195,14 @@
     "is_valid": true
   },
   {
-    "name": "李振琛",
+    "name": "李振珲",
     "full_id": "10355/93-94",
     "base_id": "10355",
     "period": "93-94",
     "year": "2022",
     "school": "北京大学医学部",
-    "pinyin": "lizhenchen",
-    "pinyin_initials": "lzc",
+    "pinyin": "lizhenhui",
+    "pinyin_initials": "lzh",
     "is_valid": true
   },
   {
@@ -8295,8 +8295,8 @@
   },
   {
     "name": "宋怡萱",
-    "full_id": "10364/93-94",
-    "base_id": "10364",
+    "full_id": "10365/93-94",
+    "base_id": "10365",
     "period": "93-94",
     "year": "2022",
     "school": "北京协和医学院",
@@ -8306,8 +8306,8 @@
   },
   {
     "name": "葛雨露",
-    "full_id": "10365/93-94",
-    "base_id": "10365",
+    "full_id": "10364/93-94",
+    "base_id": "10364",
     "period": "93-94",
     "year": "2022",
     "school": "北京协和医学院",

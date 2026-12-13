@@ -287,8 +287,8 @@
   },
   {
     "name": "金敏",
-    "full_id": "1582/24",
-    "base_id": "1582",
+    "full_id": "1592/24",
+    "base_id": "1592",
     "period": "24",
     "year": "1987",
     "school": "",
@@ -5314,8 +5314,8 @@
   },
   {
     "name": "马西越",
-    "full_id": "2048/27",
-    "base_id": "2048",
+    "full_id": "2047/27",
+    "base_id": "2047",
     "period": "27",
     "year": "1989",
     "school": "",
@@ -5336,8 +5336,8 @@
   },
   {
     "name": "钟琪",
-    "full_id": "2049/27",
-    "base_id": "2049",
+    "full_id": "2048/27",
+    "base_id": "2048",
     "period": "27",
     "year": "1989",
     "school": "",
@@ -5753,7 +5753,7 @@
     "is_valid": true
   },
   {
-    "name": "陈瓅",
+    "name": "陈砾",
     "full_id": "2089/27",
     "base_id": "2089",
     "period": "27",
@@ -5830,14 +5830,14 @@
     "is_valid": true
   },
   {
-    "name": "李翚",
+    "name": "李翠",
     "full_id": "2096/27",
     "base_id": "2096",
     "period": "27",
     "year": "1989",
     "school": "",
-    "pinyin": "lihui",
-    "pinyin_initials": "lh",
+    "pinyin": "licui",
+    "pinyin_initials": "lc",
     "is_valid": true
   },
   {

@@ -9238,5 +9238,38 @@
     "pinyin": "zhaojianhui",
     "pinyin_initials": "zjh",
     "is_valid": true
+  },
+  {
+    "name": "宣祥鎏",
+    "full_id": "/10",
+    "base_id": "",
+    "period": "10",
+    "year": "1944",
+    "school": "",
+    "pinyin": "xuanxiangliu",
+    "pinyin_initials": "xxl",
+    "is_valid": false
+  },
+  {
+    "name": "邱宗川",
+    "full_id": "/19",
+    "base_id": "",
+    "period": "19",
+    "year": "1948",
+    "school": "",
+    "pinyin": "qiuzongchuan",
+    "pinyin_initials": "qzc",
+    "is_valid": false
+  },
+  {
+    "name": "祁兢业",
+    "full_id": "10110/91-92",
+    "base_id": "10110",
+    "period": "91-92",
+    "year": "2021",
+    "school": "",
+    "pinyin": "qijingye",
+    "pinyin_initials": "qjy",
+    "is_valid": true
   }
 ]
