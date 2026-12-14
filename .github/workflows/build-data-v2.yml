@@ -36,6 +36,8 @@ on:
 
 permissions:
   contents: write
+  # 构建结束后需要 workflow_dispatch 触发镜像
+  actions: write
 
 concurrency:
   group: build-data-v2
@@ -123,6 +125,28 @@ jobs:
           git commit -m "chore(data): update manifest for $TAG"
           # 一次原子推送：分片提交 + manifest 提交 + tag 同时生效
           git push --atomic origin HEAD:main "refs/tags/$TAG"
+
+      - name: Trigger upstream mirror
+        # auto-merge 用 GITHUB_TOKEN 合并 PR 并 dispatch 本 workflow 时，GitHub 的
+        # 防递归规则会抑制该 run 产生的 workflow_run 事件，镜像不会被自动触发。
+        # workflow_dispatch 是唯一允许穿过该规则的例外，所以在推送完成后显式触发。
+        # 放在 smoke test 之前：镜像的是已经 push 的提交，后续步骤失败也不影响同步。
+        if: always() && github.ref == 'refs/heads/main'
+        uses: actions/github-script@v9
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            try {
+              await github.rest.actions.createWorkflowDispatch({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                workflow_id: 'mirror-upstream.yml',
+                ref: 'main'
+              })
+              core.info('已触发 Mirror to kangningyuan')
+            } catch (error) {
+              core.warning(`触发镜像失败: ${error.message}`)
+            }
 
       - name: Smoke test
         # 必检项用不可变 tag 校验分片；@main manifest 传播慢只告警，不让 workflow 变红。

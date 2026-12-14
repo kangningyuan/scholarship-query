@@ -6,10 +6,12 @@ name: Mirror to kangningyuan
 # 不使用 PR，因此不会产生 merge commit；两边始终指向同一个 commit。
 #
 # 触发方式：
-#   1) push main —— 覆盖普通代码提交；
-#   2) Build data v2 完成 —— bot 用 GITHUB_TOKEN 推的 data_v2 提交/tag 不会触发
-#      其他 workflow（GitHub 防递归规则），必须等构建 workflow 结束后再镜像一次；
-#   3) workflow_dispatch —— 手动补跑（例如首次配置、推送失败后重试）。
+#   1) push main —— 普通代码提交（人工/PAT 推送，非 GITHUB_TOKEN）；
+#   2) Build data v2 结束时的显式 dispatch —— auto-merge 用 GITHUB_TOKEN 合并 PR
+#      并派发构建时，GITHUB_TOKEN 产生的 push 事件会被防递归规则抑制；构建结束后
+#      由 build-data-v2.yml 用 workflow_dispatch（唯一允许穿过该规则的例外）
+#      主动触发镜像，确保 data_v2 提交与 tag 也能同步；
+#   3) workflow_dispatch —— 手动补跑（首次配置、推送失败、需要强制对齐时）。
 #
 # 前置条件：
 #   - 在 shuping1939/scholarship-query → Settings → Secrets and variables → Actions
@@ -30,15 +32,12 @@ name: Mirror to kangningyuan
 on:
   push:
     branches: [main]
-  workflow_run:
-    workflows: ["Build data v2"]
-    types: [completed]
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# 串行执行：避免 push 触发的镜像与 Build data v2 完成后的镜像并发推送。
+# 串行执行：避免 push 触发的镜像与构建结束后的镜像并发推送。
 concurrency:
   group: mirror-to-kangningyuan
   cancel-in-progress: false
